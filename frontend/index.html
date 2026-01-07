@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vérification de Nom</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            text-align: center;
+            background-color: #f4f4f4;
+            margin: 0;
+            padding: 0;
+        }
+        .container {
+            max-width: 400px;
+            margin: 50px auto;
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0px 0px 10px rgba(0, 0, 0, 0.1);
+        }
+        h1 {
+            color: #333;
+        }
+        input {
+            width: 80%;
+            padding: 10px;
+            margin: 10px 0;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            font-size: 16px;
+        }
+        button {
+            background: #007BFF;
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            cursor: pointer;
+            border-radius: 5px;
+            font-size: 16px;
+            transition: 0.3s;
+        }
+        button:hover {
+            background: #0056b3;
+        }
+        #message {
+            font-size: 18px;
+            margin-top: 15px;
+        }
+        #showUsersBtn {
+            margin-top: 15px;
+            display: none;
+        }
+        ul {
+            list-style: none;
+            padding: 0;
+        }
+        li {
+            background: #007BFF;
+            color: white;
+            margin: 5px;
+            padding: 10px;
+            border-radius: 5px;
+        }
+        .error {
+            color: red;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>Vérification d'Utilisateur</h1>
+        
+        <input type="text" id="nameInput" placeholder="Entrez votre nom">
+        <button onclick="checkName()">Vérifier</button>
+
+        <h2 id="message"></h2>
+
+        <button id="showUsersBtn" onclick="getUsers()">Voir les autres utilisateurs</button>
+        
+        <ul id="userList"></ul>
+    </div>
+
+    <script>
+        let currentUser = null;
+        const backendURL = `http://${window.location.hostname}:5000`;
+
+        function checkName() {
+            const name = document.getElementById("nameInput").value.trim();
+
+            if (!name) {
+                document.getElementById("message").innerText = "Veuillez entrer un nom.";
+                document.getElementById("message").classList.add("error");
+                return;
+            }
+
+            fetch(`${backendURL}/api/check_name`, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({ name: name })
+            })
+            .then(response => response.json())
+            .then(data => {
+                document.getElementById("message").innerText = data.message;
+                document.getElementById("message").classList.remove("error");
+
+                if (data.authorized) {
+                    document.getElementById("showUsersBtn").style.display = "block";
+                    currentUser = name;
+                } else {
+                    document.getElementById("showUsersBtn").style.display = "none";
+                    document.getElementById("userList").innerHTML = ""; // 🔥 Efface la liste
+                    currentUser = null;
+                }
+            })
+            .catch(error => {
+                console.error("Erreur:", error);
+                document.getElementById("message").innerText = "Erreur de connexion.";
+                document.getElementById("message").classList.add("error");
+            });
+        }
+
+        function getUsers() {
+            if (!currentUser) return;
+
+            fetch(`${backendURL}/api/users?name=${encodeURIComponent(currentUser)}`)
+            .then(response => response.json())
+            .then(data => {
+                if (data.error) {
+                    document.getElementById("userList").innerHTML = `<li class="error">${data.error}</li>`;
+                } else {
+                    let usersHTML = data.users.map(user => `<li>${user}</li>`).join("");
+                    document.getElementById("userList").innerHTML = usersHTML;
+                }
+            })
+            .catch(error => {
+                console.error("Erreur:", error);
+                document.getElementById("userList").innerHTML = `<li class="error">Erreur de connexion.</li>`;
+            });
+        }
+    </script>
+
+</body>
+</html>
+
+
